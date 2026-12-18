@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nova AI Suite - Assistant, Codex, NovaDes & Auto Clipping</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'sans-serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #020617; /* slate-950 */
+            color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="h-screen flex bg-slate-950 text-slate-100 selection:bg-cyan-500 selection:text-slate-950 overflow-hidden">
+
+    <!-- Backdrop Sidebar untuk Mobile -->
+    <div id="sidebarBackdrop" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 hidden lg:hidden"></div>
+
+    <!-- Sidebar Kiri: Mode & History Chat -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-72 bg-slate-900 border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out shrink-0">
+        <!-- Brand Header -->
+        <div class="h-16 px-4 flex items-center justify-between border-b border-slate-800 shrink-0">
+            <div class="flex items-center space-x-2.5">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-cyan-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <svg class="w-4 h-4 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                    </svg>
+                </div>
+                <span class="font-extrabold tracking-tight text-white">Nova <span class="text-cyan-400">Suite</span></span>
+            </div>
+            <button type="button" id="closeSidebarBtn" class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Tombol Chat Baru -->
+        <div class="p-3 shrink-0">
+            <button type="button" id="newChatBtn" class="w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 font-bold text-xs flex items-center justify-center gap-2 shadow-lg shadow-cyan-500/20 transition-all active:scale-[0.98]">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+                </svg>
+                <span>Chat Baru</span>
+            </button>
+        </div>
+
+        <!-- Pilih Mode AI / Fitur -->
+        <div class="px-3 pb-3 space-y-1 shrink-0">
+            <p class="px-2 pb-1 text-[10px] font-bold text-slate-500 uppercase tracking-wider">Mode & Tools</p>
+            <button type="button" data-mode="assistant" class="mode-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
+                <span>✨</span> <span>Nova AI (Umum)</span>
+            </button>
+            <button type="button" data-mode="codex" class="mode-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800 border border-transparent">
+                <span>💻</span> <span>Codex (AI Koding)</span>
+            </button>
+            <button type="button" data-mode="novades" class="mode-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800 border border-transparent">
+                <span>🎨</span> <span>NovaDes (AI Design)</span>
+            </button>
+            <button type="button" data-mode="clipper" class="mode-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800 border border-transparent">
+                <span>🎬</span> <span>Auto Clipping 9:16</span>
+            </button>
+        </div>
+
+        <!-- History Chat -->
+        <div class="flex-1 overflow-y-auto px-3 py-2 border-t border-slate-800">
+            <div class="flex items-center justify-between px-2 pb-2">
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">History Chat</p>
+                <button type="button" id="clearAllHistoryBtn" class="text-[10px] text-rose-400 hover:text-rose-300 font-medium">Hapus Semua</button>
+            </div>
+            <div id="historyList" class="space-y-1"></div>
+        </div>
+    </aside>
+
+    <!-- Konten Utama -->
+    <div class="flex-1 flex flex-col min-w-0 h-screen">
+        <!-- Header Atas -->
+        <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur-md shrink-0 z-20">
+            <div class="px-4 sm:px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <button type="button" id="openSidebarBtn" class="lg:hidden p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"></path>
+                        </svg>
+                    </button>
+                    <div>
+                        <h1 id="headerTitle" class="text-base sm:text-lg font-bold tracking-tight text-white leading-none">Nova <span class="text-cyan-400">AI</span></h1>
+                        <p id="headerSubtitle" class="text-[11px] text-emerald-400 font-medium flex items-center gap-1.5 mt-0.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Mendukung teks, foto & analisis video
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="apiKeyBtn" class="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-cyan-300 hover:text-cyan-200 transition-all active:scale-95">
+                        ⚙️ API Key
+                    </button>
+                    <button type="button" id="clearChatBtn" class="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white transition-all active:scale-95">
+                        Bersihkan
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- VIEW 1: AREA CHAT (Nova AI, Codex, NovaDes) -->
+        <div id="chatView" class="flex-1 flex flex-col min-h-0">
+            <main id="chatContainer" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 scroll-smooth">
+                <div id="messagesList" class="max-w-4xl mx-auto space-y-5">
+                    <div id="welcomeScreen" class="py-8 sm:py-14 text-center space-y-6">
+                        <div class="w-16 h-16 mx-auto rounded-2xl bg-gradient-to-br from-cyan-500/20 to-indigo-500/20 border border-cyan-500/30 flex items-center justify-center shadow-inner">
+                            <span id="welcomeIcon" class="text-3xl">✨</span>
+                        </div>
+                        <div class="space-y-2 max-w-md mx-auto">
+                            <h2 id="welcomeTitle" class="text-2xl sm:text-3xl font-bold text-white tracking-tight">Halo! Ada yang bisa kubantu?</h2>
+                            <p id="welcomeDesc" class="text-sm text-slate-400">Kirim teks, foto, atau video (maks 20MB) untuk dianalisis langsung oleh AI.</p>
+                        </div>
+                        <div id="quickPromptsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-w-xl mx-auto pt-2 text-left"></div>
+                    </div>
+                </div>
+            </main>
+
+            <!-- Input Bar Bawah -->
+            <footer class="border-t border-slate-800 bg-slate-900/90 backdrop-blur-md p-3 sm:p-4 shrink-0">
+                <!-- Pratinjau Foto/Video -->
+                <div id="mediaPreviewContainer" class="hidden max-w-4xl mx-auto mb-2.5 flex items-center gap-3 p-2 rounded-2xl bg-slate-950 border border-slate-800 w-fit">
+                    <div id="mediaPreviewBox" class="relative w-16 h-16 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 shrink-0"></div>
+                    <div class="pr-2 max-w-[220px]">
+                        <p id="mediaFileName" class="text-xs font-medium text-slate-200 truncate"></p>
+                        <p id="mediaFileType" class="text-[10px] text-slate-400 uppercase"></p>
+                    </div>
+                    <button type="button" id="removeMediaBtn" class="p-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 transition-colors" aria-label="Hapus lampiran">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <form id="chatForm" class="max-w-4xl mx-auto flex items-end gap-2.5">
+                    <input type="file" id="mediaInput" accept="image/*,video/*" class="hidden">
+                    <button type="button" id="attachBtn" class="p-3 rounded-2xl bg-slate-950 hover:bg-slate-800 border border-slate-700 hover:border-cyan-400/60 text-slate-300 hover:text-cyan-400 transition-all active:scale-95 shrink-0" title="Tambahkan Foto atau Video" aria-label="Tambahkan Foto atau Video">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"></path>
+                        </svg>
+                    </button>
+
+                    <div class="flex-1 relative">
+                        <textarea id="userInput" rows="1" placeholder="Ketik pesan atau lampirkan foto/video..." class="w-full max-h-36 rounded-2xl bg-slate-950 border border-slate-700 focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 text-slate-100 placeholder-slate-500 px-4 py-3 text-sm outline-none resize-none transition-all leading-relaxed"></textarea>
+                    </div>
+                    <button type="submit" id="sendBtn" class="p-3 rounded-2xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-bold shadow-lg shadow-cyan-500/20 transition-all active:scale-95 shrink-0" aria-label="Kirim pesan">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"></path>
+                        </svg>
+                    </button>
+                </form>
+                <p class="text-[10px] text-slate-500 text-center mt-2">Video ≤ 20MB dianalisis penuh. Video &gt; 20MB otomatis menggunakan mode multi-frame (screenshot) agar tetap bisa dibaca AI.</p>
+            </footer>
+        </div>
+
+        <!-- VIEW 2: AUTO CLIPPING 9:16 (Background Blur) -->
+        <div id="clipperView" class="hidden flex-1 overflow-y-auto p-4 sm:p-6">
+            <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                <!-- Panel Kontrol Clipper -->
+                <div class="lg:col-span-7 space-y-5">
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-3">
+                        <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">1. Pilih Video untuk Auto Clipping</h2>
+                        <label for="clipVideoInput" class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-700 hover:border-cyan-400 rounded-xl cursor-pointer bg-slate-950/60 transition-all p-4 text-center">
+                            <p id="clipFileName" class="text-sm font-medium text-slate-300">Klik untuk pilih video (MP4 / WebM / MOV)</p>
+                            <p id="clipVideoMeta" class="text-xs text-slate-500 mt-1">Otomatis dijadikan rasio 9:16 (Shorts / TikTok) dengan Background Blur</p>
+                            <input id="clipVideoInput" type="file" accept="video/*" class="hidden">
+                        </label>
+                        <button type="button" id="aiSuggestClipBtn" disabled class="w-full py-2.5 px-4 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 disabled:opacity-40 disabled:cursor-not-allowed border border-indigo-400/50 text-indigo-300 text-xs font-bold transition-all">
+                            ✨ Minta AI Cari Momen Paling Menarik
+                        </button>
+                        <p id="aiClipReason" class="hidden text-xs text-slate-300 bg-slate-950 border border-slate-800 rounded-xl p-3"></p>
+                    </div>
+
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+                        <h2 class="text-sm font-bold text-slate-200 uppercase tracking-wider">2. Pengaturan Klip & Background Blur</h2>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="clipStart" class="block text-xs text-slate-400 mb-1">Mulai (Detik)</label>
+                                <input type="number" id="clipStart" value="0" min="0" step="0.5" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3 py-2.5 text-sm font-mono outline-none">
+                            </div>
+                            <div>
+                                <label for="clipEnd" class="block text-xs text-slate-400 mb-1">Selesai (Detik)</label>
+                                <input type="number" id="clipEnd" value="15" min="1" step="0.5" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3 py-2.5 text-sm font-mono outline-none">
+                            </div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs text-slate-400 mb-1">
+                                <span>Intensitas Background Blur</span>
+                                <span id="blurVal" class="font-mono text-cyan-400">24px</span>
+                            </div>
+                            <input type="range" id="blurSlider" min="0" max="50" value="24" class="w-full accent-cyan-400">
+                        </div>
+                        <div>
+                            <label for="clipHook" class="block text-xs text-slate-400 mb-1">Teks Judul di Video (Otomatis terisi dari AI)</label>
+                            <input type="text" id="clipHook" placeholder="Contoh: MOMEN PALING GILA! 🔥" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3 py-2.5 text-sm outline-none">
+                        </div>
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label for="clipVtTitle" class="block text-xs text-slate-400">Title & Hashtag untuk VT (TikTok / Shorts)</label>
+                                <button type="button" id="copyVtTitleBtn" class="text-[11px] font-bold text-cyan-400 hover:text-cyan-300 transition-colors">Salin Title</button>
+                            </div>
+                            <textarea id="clipVtTitle" rows="2" placeholder="Otomatis terisi rekomendasi judul + hashtag viral untuk VT saat AI selesai menganalisis video..." class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3 py-2.5 text-xs outline-none resize-none leading-relaxed"></textarea>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <button type="button" id="clipPreviewBtn" disabled class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 border border-slate-700 text-white text-sm font-bold transition-all">
+                                ▶️ Preview 9:16
+                            </button>
+                            <button type="button" id="clipExportBtn" disabled class="py-3 px-4 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 disabled:opacity-40 text-slate-950 text-sm font-extrabold transition-all shadow-lg shadow-cyan-500/20">
+                                ⚡ Export Shorts (.webm)
+                            </button>
+                        </div>
+                        <div id="clipProgressWrap" class="hidden space-y-1.5">
+                            <div class="flex justify-between text-xs text-cyan-400">
+                                <span id="clipStatusText">Merekam klip...</span>
+                                <span id="clipPercentText" class="font-mono">0%</span>
+                            </div>
+                            <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                                <div id="clipProgressBar" class="bg-cyan-400 h-2 rounded-full transition-all" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Preview Canvas 9:16 -->
+                <div class="lg:col-span-5 flex flex-col items-center">
+                    <div class="w-full max-w-[320px] bg-slate-900 border border-slate-800 rounded-3xl p-3 shadow-2xl">
+                        <div class="flex items-center justify-between px-2 pb-2 text-[11px] font-bold text-slate-400">
+                            <span>SHORTS / TIKTOK</span>
+                            <span class="font-mono text-cyan-400">1080×1920</span>
+                        </div>
+                        <div class="relative aspect-[9/16] bg-slate-950 rounded-2xl overflow-hidden border border-slate-800">
+                            <canvas id="clipCanvas" width="1080" height="1920" class="w-full h-full object-contain block"></canvas>
+                            <div id="clipPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center text-slate-500 text-xs">
+                                Unggah video untuk melihat pratinjau 9:16 dengan background blur.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <video id="clipSourceVideo" playsinline crossorigin="anonymous" class="hidden"></video>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Modal Peringatan & Tutorial API Key (Muncul saat web dibuka jika belum ada API Key tersimpan) -->
+    <div id="apiWarningModal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-lg bg-slate-900 border border-amber-500/40 rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-xl shrink-0">⚠️</div>
+                    <div>
+                        <h3 class="text-base font-bold text-white">Pasang API Key Kamu Sendiri</h3>
+                        <p class="text-[11px] text-amber-300 font-medium">Agar Nova AI bisa dipakai lancar & tidak terkena limit</p>
+                    </div>
+                </div>
+                <button type="button" id="closeApiWarningBtn" class="text-slate-400 hover:text-white text-xl leading-none px-1">×</button>
+            </div>
+
+            <p class="text-xs text-slate-300 leading-relaxed">
+                Supaya fitur <strong>Chat, Codex, NovaDes, dan Auto Clipping AI</strong> berjalan normal (terutama jika file HTML ini dijalankan secara lokal), silakan buat <strong>API Key Gemini gratis</strong> lalu tempelkan di menu <strong>⚙️ API Key</strong>.
+            </p>
+
+            <!-- Tutorial Langkah demi Langkah -->
+            <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5">
+                <p class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">📖 Tutorial Cara Mendapatkan API Key (Gratis)</p>
+                <ol class="text-xs text-slate-300 space-y-2 list-decimal list-inside leading-relaxed">
+                    <li>Buka <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" class="text-cyan-400 hover:text-cyan-300 underline font-semibold">Google AI Studio</a> lalu login dengan akun Google kamu.</li>
+                    <li>Klik tombol <strong class="text-white">"Create API key"</strong> (atau <strong class="text-white">"Get API key"</strong>).</li>
+                    <li>Pilih project yang tersedia (atau buat project baru), lalu klik <strong class="text-white">Create</strong>.</li>
+                    <li>Salin kode API Key yang muncul (biasanya diawali <code>AIza...</code>).</li>
+                    <li>Klik tombol <strong class="text-white">"Isi API Key Sekarang"</strong> di bawah, tempel kodenya, lalu klik <strong class="text-white">Simpan</strong>.</li>
+                </ol>
+            </div>
+
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                <label class="flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer select-none">
+                    <input type="checkbox" id="dontShowWarningAgain" class="w-3.5 h-3.5 rounded accent-cyan-400">
+                    <span>Jangan tampilkan lagi</span>
+                </label>
+                <div class="flex justify-end gap-2">
+                    <button type="button" id="dismissApiWarningBtn" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition-all">
+                        Nanti Saja
+                    </button>
+                    <button type="button" id="openApiKeyFromWarningBtn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-slate-950 text-xs font-extrabold shadow-lg shadow-cyan-500/20 transition-all">
+                        Isi API Key Sekarang
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Live Preview Kode -->
+    <div id="codePreviewModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-5xl h-[85vh] bg-slate-900 border border-slate-700 rounded-2xl overflow-hidden flex flex-col shadow-2xl">
+            <div class="h-12 px-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Live Code Preview</span>
+                </div>
+                <button type="button" id="closeCodePreviewBtn" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300 hover:text-white transition-colors">
+                    Tutup ✕
+                </button>
+            </div>
+            <iframe id="codePreviewFrame" class="flex-1 w-full bg-white" sandbox="allow-scripts allow-forms allow-modals"></iframe>
+        </div>
+    </div>
+
+    <!-- Modal Pengaturan API Key -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md bg-slate-900 border border-slate-700 rounded-2xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Pengaturan API Key & Provider AI</h3>
+                <button type="button" id="closeApiKeyModal" class="text-slate-400 hover:text-white text-lg leading-none">×</button>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+                Pilih <strong>Gemini</strong> atau gunakan API Key custom (OpenAI, Groq, OpenRouter, dll). Semua disimpan lokal di browser (<code>localStorage</code>).
+            </p>
+            <div class="space-y-3">
+                <div>
+                    <label for="aiProviderSelect" class="block text-[11px] font-semibold text-slate-300 mb-1">Provider AI</label>
+                    <select id="aiProviderSelect" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3 py-2 text-xs outline-none">
+                        <option value="gemini">Google Gemini (Default)</option>
+                        <option value="openai">OpenAI (ChatGPT)</option>
+                        <option value="groq">Groq (Llama / Mixtral)</option>
+                        <option value="openrouter">OpenRouter</option>
+                        <option value="custom">Custom (OpenAI-Compatible)</option>
+                    </select>
+                </div>
+                <div id="customEndpointWrap" class="hidden space-y-3">
+                    <div>
+                        <label for="apiBaseUrlInput" class="block text-[11px] font-semibold text-slate-300 mb-1">Base URL Endpoint</label>
+                        <input type="text" id="apiBaseUrlInput" placeholder="https://api.openai.com/v1/chat/completions" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3.5 py-2 text-xs font-mono outline-none">
+                    </div>
+                    <div>
+                        <label for="apiModelInput" class="block text-[11px] font-semibold text-slate-300 mb-1">Nama Model</label>
+                        <input type="text" id="apiModelInput" placeholder="gpt-4o-mini" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3.5 py-2 text-xs font-mono outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label for="apiKeyInput" class="block text-[11px] font-semibold text-slate-300 mb-1">API Key</label>
+                    <input type="password" id="apiKeyInput" placeholder="Masukkan API Key..." oncopy="return false" oncut="return false" oncontextmenu="return false" class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-cyan-400 text-white px-3.5 py-2.5 text-xs font-mono outline-none blur-[4px] select-none transition-all">
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button type="button" id="removeApiKeyBtn" class="px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-xs font-semibold text-rose-300">Reset</button>
+                <button type="button" id="saveApiKeyBtn" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Nova AI Suite
+         * - Nova AI (Teks, Foto & Video inlineData)
+         * - Codex (AI Koding)
+         * - NovaDes (AI Design)
+         * - History Chat (localStorage)
+         * - Auto Clipping 9:16 dengan Background Blur
+         */
+        const apiKey = ""; // Default API Key
+        const API_KEY_STORAGE = 'nova_suite_gemini_key';
+        const API_PROVIDER_STORAGE = 'nova_suite_provider';
+        const API_BASE_URL_STORAGE = 'nova_suite_base_url';
+        const API_MODEL_STORAGE = 'nova_suite_model';
+
+        const PROVIDER_PRESETS = {
+            openai: { url: 'https://api.openai.com/v1/chat/completions', model: 'gpt-4o-mini' },
+            groq: { url: 'https://api.groq.com/openai/v1/chat/completions', model: 'llama-3.3-70b-versatile' },
+            openrouter: { url: 'https://openrouter.ai/api/v1/chat/completions', model: 'openai/gpt-4o-mini' },
+            custom: { url: '', model: '' }
+        };
+
+        function getActiveProvider() {
+            return localStorage.getItem(API_PROVIDER_STORAGE) || 'gemini';
+        }
+
+        function getActiveApiKey() {
+            return localStorage.getItem(API_KEY_STORAGE) || apiKey;
+        }
+
+        function getApiUrl() {
+            return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(getActiveApiKey())}`;
+        }
+
+        const apiKeyBtn = document.getElementById('apiKeyBtn');
+        const apiKeyModal = document.getElementById('apiKeyModal');
+        const closeApiKeyModal = document.getElementById('closeApiKeyModal');
+
+        // --- Modal Peringatan & Tutorial API Key ---
+        const API_WARNING_DISMISSED_KEY = 'nova_suite_warning_dismissed';
+        const apiWarningModal = document.getElementById('apiWarningModal');
+        const closeApiWarningBtn = document.getElementById('closeApiWarningBtn');
+        const dismissApiWarningBtn = document.getElementById('dismissApiWarningBtn');
+        const openApiKeyFromWarningBtn = document.getElementById('openApiKeyFromWarningBtn');
+        const dontShowWarningAgain = document.getElementById('dontShowWarningAgain');
+
+        function closeApiWarning() {
+            if (dontShowWarningAgain && dontShowWarningAgain.checked) {
+                localStorage.setItem(API_WARNING_DISMISSED_KEY, '1');
+            }
+            apiWarningModal.classList.add('hidden');
+        }
+
+        closeApiWarningBtn.addEventListener('click', closeApiWarning);
+        dismissApiWarningBtn.addEventListener('click', closeApiWarning);
+        apiWarningModal.addEventListener('click', (e) => {
+            if (e.target === apiWarningModal) closeApiWarning();
+        });
+        openApiKeyFromWarningBtn.addEventListener('click', () => {
+            closeApiWarning();
+            apiKeyBtn.click();
+        });
+
+        // Tampilkan peringatan saat web dibuka jika belum menyimpan API Key sendiri
+        if (!localStorage.getItem(API_KEY_STORAGE) && !localStorage.getItem(API_WARNING_DISMISSED_KEY)) {
+            apiWarningModal.classList.remove('hidden');
+        }
+
+        const aiProviderSelect = document.getElementById('aiProviderSelect');
+        const customEndpointWrap = document.getElementById('customEndpointWrap');
+        const apiBaseUrlInput = document.getElementById('apiBaseUrlInput');
+        const apiModelInput = document.getElementById('apiModelInput');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+        const removeApiKeyBtn = document.getElementById('removeApiKeyBtn');
+
+        function syncProviderUI(provider) {
+            if (provider === 'gemini') {
+                customEndpointWrap.classList.add('hidden');
+            } else {
+                customEndpointWrap.classList.remove('hidden');
+                const preset = PROVIDER_PRESETS[provider];
+                if (preset && preset.url) apiBaseUrlInput.value = preset.url;
+                if (preset && preset.model) apiModelInput.value = preset.model;
+            }
+        }
+
+        aiProviderSelect.addEventListener('change', () => syncProviderUI(aiProviderSelect.value));
+
+        apiKeyBtn.addEventListener('click', () => {
+            const provider = getActiveProvider();
+            aiProviderSelect.value = provider;
+            syncProviderUI(provider);
+            apiBaseUrlInput.value = localStorage.getItem(API_BASE_URL_STORAGE) || apiBaseUrlInput.value;
+            apiModelInput.value = localStorage.getItem(API_MODEL_STORAGE) || apiModelInput.value;
+            apiKeyInput.value = localStorage.getItem(API_KEY_STORAGE) || apiKey;
+            apiKeyModal.classList.remove('hidden');
+        });
+        closeApiKeyModal.addEventListener('click', () => apiKeyModal.classList.add('hidden'));
+        apiKeyModal.addEventListener('click', (e) => {
+            if (e.target === apiKeyModal) apiKeyModal.classList.add('hidden');
+        });
+        saveApiKeyBtn.addEventListener('click', () => {
+            const provider = aiProviderSelect.value;
+            const keyVal = apiKeyInput.value.trim();
+            if (!keyVal && provider !== 'gemini') {
+                showToast('API Key wajib diisi untuk provider selain Gemini.', 'warning');
+                return;
+            }
+            localStorage.setItem(API_PROVIDER_STORAGE, provider);
+            if (keyVal) localStorage.setItem(API_KEY_STORAGE, keyVal);
+            else localStorage.removeItem(API_KEY_STORAGE);
+
+            if (provider !== 'gemini') {
+                localStorage.setItem(API_BASE_URL_STORAGE, apiBaseUrlInput.value.trim());
+                localStorage.setItem(API_MODEL_STORAGE, apiModelInput.value.trim());
+            } else {
+                localStorage.removeItem(API_BASE_URL_STORAGE);
+                localStorage.removeItem(API_MODEL_STORAGE);
+            }
+            apiKeyModal.classList.add('hidden');
+            showToast(`Pengaturan ${provider.toUpperCase()} berhasil disimpan!`, 'success');
+        });
+        removeApiKeyBtn.addEventListener('click', () => {
+            localStorage.removeItem(API_KEY_STORAGE);
+            localStorage.removeItem(API_PROVIDER_STORAGE);
+            localStorage.removeItem(API_BASE_URL_STORAGE);
+            localStorage.removeItem(API_MODEL_STORAGE);
+            aiProviderSelect.value = 'gemini';
+            syncProviderUI('gemini');
+            apiKeyInput.value = '';
+            apiKeyModal.classList.add('hidden');
+            showToast('Pengaturan API direset ke Gemini default.', 'info');
+        });
+
+        const STORAGE_KEY = 'nova_suite_sessions_v1';
+
+        // Konfigurasi Mode AI
+        const MODES = {
+            assistant: {
+                title: 'Nova <span class="text-cyan-400">AI</span>',
+                subtitle: 'Mendukung teks, foto & analisis video',
+                icon: '✨',
+                welcomeTitle: 'Halo! Ada yang bisa kubantu?',
+                welcomeDesc: 'Kirim teks, foto, atau video untuk dianalisis langsung oleh AI.',
+                system: 'Kamu adalah Nova AI, asisten cerdas, ramah, dan membantu yang menjawab dalam Bahasa Indonesia yang jelas dan rapi. Jika pengguna mengirim foto atau video, analisis isinya secara detail dan akurat.',
+                prompts: [
+                    '💡 Beri 5 ide konten TikTok viral minggu ini',
+                    '🎥 Apa isi dari video yang aku kirim?',
+                    '📝 Rangkum poin penting tentang AI generatif',
+                    '🚀 Tips konsisten upload konten untuk kreator'
+                ]
+            },
+            codex: {
+                title: 'Codex <span class="text-cyan-400">AI Koding</span>',
+                subtitle: 'Spesialis pemrograman, debug & arsitektur kode',
+                icon: '💻',
+                welcomeTitle: 'Siap ngoding bareng Codex?',
+                welcomeDesc: 'Tanyakan error, minta buatkan script HTML/JS/Python, atau review kodenya.',
+                system: 'Kamu adalah Codex, asisten pemrograman ahli. Jawab dengan kode yang bersih, modern, siap pakai, dan sertakan penjelasan singkat dalam Bahasa Indonesia.',
+                prompts: [
+                    '⚡ Buatkan tombol HTML + Tailwind CSS efek neon',
+                    '🐍 Script Python sederhana untuk rename banyak file',
+                    '🐛 Jelaskan penyebab error Unexpected token di JS',
+                    '🌐 Buatkan layout navbar responsif dengan Flexbox'
+                ]
+            },
+            novades: {
+                title: 'NovaDes <span class="text-cyan-400">AI Design</span>',
+                subtitle: 'Spesialis UI/UX, warna, tipografi & konsep visual',
+                icon: '🎨',
+                welcomeTitle: 'Rancang visual keren bareng NovaDes',
+                welcomeDesc: 'Konsultasikan palet warna, layout UI/UX, thumbnail, atau desain overlay.',
+                system: 'Kamu adalah NovaDes, desainer UI/UX dan visual kreatif. Berikan rekomendasi palet warna (beserta kode HEX), tipografi, komposisi layout, dan konsep estetika yang modern dalam Bahasa Indonesia.',
+                prompts: [
+                    '🎨 Rekomendasi palet warna Cyberpunk Dark Mode',
+                    '📐 Tips desain thumbnail YouTube dengan CTR tinggi',
+                    '✨ Kombinasi font modern untuk website portofolio',
+                    '🕹️ Ide konsep overlay gaming minimalis futuristik'
+                ]
+            },
+            clipper: {
+                title: 'Auto Clipping <span class="text-cyan-400">9:16</span>',
+                subtitle: 'Shorts / TikTok dengan Background Blur otomatis',
+                icon: '🎬',
+                welcomeTitle: '',
+                welcomeDesc: '',
+                system: '',
+                prompts: []
+            }
+        };
+
+        // Elemen DOM
+        const sidebar = document.getElementById('sidebar');
+        const sidebarBackdrop = document.getElementById('sidebarBackdrop');
+        const openSidebarBtn = document.getElementById('openSidebarBtn');
+        const closeSidebarBtn = document.getElementById('closeSidebarBtn');
+        const newChatBtn = document.getElementById('newChatBtn');
+        const clearAllHistoryBtn = document.getElementById('clearAllHistoryBtn');
+        const historyList = document.getElementById('historyList');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+
+        const headerTitle = document.getElementById('headerTitle');
+        const headerSubtitle = document.getElementById('headerSubtitle');
+        const clearChatBtn = document.getElementById('clearChatBtn');
+
+        const chatView = document.getElementById('chatView');
+        const clipperView = document.getElementById('clipperView');
+        const chatContainer = document.getElementById('chatContainer');
+        const messagesList = document.getElementById('messagesList');
+        const welcomeScreen = document.getElementById('welcomeScreen');
+        const welcomeIcon = document.getElementById('welcomeIcon');
+        const welcomeTitle = document.getElementById('welcomeTitle');
+        const welcomeDesc = document.getElementById('welcomeDesc');
+        const quickPromptsGrid = document.getElementById('quickPromptsGrid');
+
+        const chatForm = document.getElementById('chatForm');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const attachBtn = document.getElementById('attachBtn');
+        const mediaInput = document.getElementById('mediaInput');
+        const mediaPreviewContainer = document.getElementById('mediaPreviewContainer');
+        const mediaPreviewBox = document.getElementById('mediaPreviewBox');
+        const mediaFileName = document.getElementById('mediaFileName');
+        const mediaFileType = document.getElementById('mediaFileType');
+        const removeMediaBtn = document.getElementById('removeMediaBtn');
+        const toastContainer = document.getElementById('toastContainer');
+
+        // State Aplikasi
+        let currentMode = 'assistant';
+        let sessions = [];
+        let activeSessionId = null;
+        let isGenerating = false;
+        let selectedMedia = null;
+
+        // --- Toast Notifikasi ---
+        function showToast(msg, type = 'info') {
+            const colors = {
+                info: 'bg-slate-800 border-slate-700 text-slate-100',
+                success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+                warning: 'bg-amber-950/90 border-amber-500/50 text-amber-200',
+                error: 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto p-3 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            toastContainer.appendChild(el);
+            setTimeout(() => el.remove(), 3500);
+        }
+
+        // --- Sidebar Mobile Toggle ---
+        function toggleSidebar(open) {
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                sidebarBackdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                sidebarBackdrop.classList.add('hidden');
+            }
+        }
+        openSidebarBtn.addEventListener('click', () => toggleSidebar(true));
+        closeSidebarBtn.addEventListener('click', () => toggleSidebar(false));
+        sidebarBackdrop.addEventListener('click', () => toggleSidebar(false));
+
+        // --- History Chat (localStorage) ---
+        function saveSessions() {
+            try {
+                // Simpan teks & metadata saja agar tidak melebihi kuota localStorage
+                const slim = sessions.map(s => ({
+                    id: s.id,
+                    title: s.title,
+                    mode: s.mode,
+                    messages: s.messages.map(m => ({
+                        role: m.role,
+                        text: m.text,
+                        mediaName: m.mediaName || null,
+                        mediaType: m.mediaType || null
+                    }))
+                }));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(slim));
+            } catch (err) {
+                console.warn('Gagal menyimpan riwayat:', err);
+            }
+        }
+
+        function loadSessions() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    sessions = JSON.parse(raw).map(s => ({ ...s, apiHistory: [] }));
+                }
+            } catch {
+                sessions = [];
+            }
+            if (!sessions.length) {
+                createNewSession('assistant', false);
+            } else {
+                activeSessionId = sessions[0].id;
+                renderHistoryList();
+                renderActiveSession();
+            }
+        }
+
+        function getActiveSession() {
+            return sessions.find(s => s.id === activeSessionId);
+        }
+
+        function createNewSession(mode = 'assistant', switchView = true) {
+            const chatMode = mode === 'clipper' ? 'assistant' : mode;
+            const id = 'chat_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const newSession = {
+                id,
+                title: 'Chat Baru',
+                mode: chatMode,
+                messages: [],
+                apiHistory: []
+            };
+            sessions.unshift(newSession);
+            activeSessionId = id;
+            saveSessions();
+            renderHistoryList();
+            if (switchView) switchMode(chatMode);
+            renderActiveSession();
+            toggleSidebar(false);
+        }
+
+        function renderHistoryList() {
+            historyList.innerHTML = '';
+            if (!sessions.length) {
+                historyList.innerHTML = '<p class="text-[11px] text-slate-500 px-2 py-2">Belum ada riwayat.</p>';
+                return;
+            }
+            sessions.forEach(s => {
+                const row = document.createElement('div');
+                const isActive = s.id === activeSessionId && currentMode !== 'clipper';
+                row.className = `group flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-xs cursor-pointer transition-all ${
+                    isActive ? 'bg-slate-800 text-white border border-slate-700' : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200 border border-transparent'
+                }`;
+                const icon = MODES[s.mode]?.icon || '✨';
+                const label = document.createElement('span');
+                label.className = 'truncate flex-1';
+                label.textContent = `${icon} ${s.title}`;
+                label.addEventListener('click', () => {
+                    activeSessionId = s.id;
+                    switchMode(s.mode);
+                    renderActiveSession();
+                    renderHistoryList();
+                    toggleSidebar(false);
+                });
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'opacity-0 group-hover:opacity-100 text-slate-500 hover:text-rose-400 transition-opacity px-1';
+                delBtn.textContent = '×';
+                delBtn.title = 'Hapus chat';
+                delBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    sessions = sessions.filter(item => item.id !== s.id);
+                    if (activeSessionId === s.id) {
+                        if (sessions.length) {
+                            activeSessionId = sessions[0].id;
+                        } else {
+                            createNewSession('assistant', false);
+                        }
+                    }
+                    saveSessions();
+                    renderHistoryList();
+                    renderActiveSession();
+                });
+
+                row.appendChild(label);
+                row.appendChild(delBtn);
+                historyList.appendChild(row);
+            });
+        }
+
+        newChatBtn.addEventListener('click', () => createNewSession(currentMode));
+        clearAllHistoryBtn.addEventListener('click', () => {
+            sessions = [];
+            createNewSession('assistant', true);
+            showToast('Semua riwayat chat dibersihkan.', 'info');
+        });
+
+        // --- Switch Mode ---
+        function switchMode(mode) {
+            currentMode = mode;
+            const cfg = MODES[mode] || MODES.assistant;
+            headerTitle.innerHTML = cfg.title;
+            headerSubtitle.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>${cfg.subtitle}`;
+
+            modeBtns.forEach(btn => {
+                const isThis = btn.getAttribute('data-mode') === mode;
+                btn.className = isThis
+                    ? 'mode-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+                    : 'mode-btn w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-all text-slate-300 hover:bg-slate-800 border border-transparent';
+            });
+
+            if (mode === 'clipper') {
+                chatView.classList.add('hidden');
+                clipperView.classList.remove('hidden');
+                clearChatBtn.classList.add('hidden');
+            } else {
+                chatView.classList.remove('hidden');
+                clipperView.classList.add('hidden');
+                clearChatBtn.classList.remove('hidden');
+                welcomeIcon.textContent = cfg.icon;
+                welcomeTitle.textContent = cfg.welcomeTitle;
+                welcomeDesc.textContent = cfg.welcomeDesc;
+                quickPromptsGrid.innerHTML = '';
+                (cfg.prompts || []).forEach(promptText => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'p-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-cyan-500/40 text-xs text-slate-300 hover:text-white transition-all text-left';
+                    b.textContent = promptText;
+                    b.addEventListener('click', () => {
+                        userInput.value = promptText.replace(/^[^\s]+\s/, '');
+                        userInput.focus();
+                    });
+                    quickPromptsGrid.appendChild(b);
+                });
+            }
+            renderHistoryList();
+            toggleSidebar(false);
+        }
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchMode(btn.getAttribute('data-mode'));
+            });
+        });
+
+        // --- Lampirkan Foto / Video ---
+        function clearSelectedMedia() {
+            selectedMedia = null;
+            mediaInput.value = '';
+            mediaPreviewBox.innerHTML = '';
+            mediaPreviewContainer.classList.add('hidden');
+        }
+
+        attachBtn.addEventListener('click', () => mediaInput.click());
+        removeMediaBtn.addEventListener('click', clearSelectedMedia);
+
+        mediaInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const isImage = file.type.startsWith('image/');
+            const isVideo = file.type.startsWith('video/');
+            if (!isImage && !isVideo) {
+                showToast('Format file tidak didukung. Pilih foto atau video.', 'warning');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = () => {
+                const dataUrl = reader.result;
+                selectedMedia = {
+                    file,
+                    type: isImage ? 'image' : 'video',
+                    mimeType: file.type || (isImage ? 'image/jpeg' : 'video/mp4'),
+                    dataUrl,
+                    base64: dataUrl.split(',')[1]
+                };
+                mediaPreviewBox.innerHTML = isImage
+                    ? `<img src="${dataUrl}" class="w-full h-full object-cover" alt="Preview">`
+                    : `<video src="${dataUrl}" class="w-full h-full object-cover" muted></video>`;
+                mediaFileName.textContent = file.name;
+                mediaFileType.textContent = `${isImage ? 'Foto' : 'Video'} • ${(file.size / (1024 * 1024)).toFixed(1)} MB`;
+                mediaPreviewContainer.classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // --- Format Pesan (Dukung Copy & Preview Blok Kode) ---
+        const codeStore = {};
+        let codeIdCounter = 0;
+
+        function formatMessage(text) {
+            const blocks = [];
+            // Ekstrak blok kode ```lang ... ``` terlebih dahulu
+            let processed = text.replace(/```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g, (match, lang, code) => {
+                const id = `code_${++codeIdCounter}`;
+                const cleanLang = (lang || 'code').toLowerCase();
+                const rawCode = code.trim();
+                codeStore[id] = { code: rawCode, lang: cleanLang };
+
+                const canPreview = ['html', 'htm', 'svg', 'xml'].includes(cleanLang) || /<html|<body|<div|<style|<script|<svg/i.test(rawCode);
+                const safeCode = rawCode
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;");
+
+                const previewBtnHtml = canPreview
+                    ? `<button type="button" data-preview-id="${id}" class="px-2.5 py-1 rounded-md bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-[10px] font-bold transition-colors">▶️ Preview</button>`
+                    : '';
+
+                const blockHtml = `
+                    <div class="my-3 rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+                        <div class="flex items-center justify-between px-3 py-1.5 bg-slate-900 border-b border-slate-800">
+                            <span class="text-[10px] font-mono uppercase font-bold text-slate-400">${cleanLang}</span>
+                            <div class="flex items-center gap-1.5">
+                                ${previewBtnHtml}
+                                <button type="button" data-copy-id="${id}" class="px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10px] font-bold transition-colors">📋 Copy</button>
+                            </div>
+                        </div>
+                        <pre class="p-3 overflow-x-auto text-xs font-mono text-cyan-300 leading-relaxed"><code>${safeCode}</code></pre>
+                    </div>
+                `;
+                const token = `@@CODEBLOCK_${blocks.length}@@`;
+                blocks.push(blockHtml);
+                return token;
+            });
+
+            processed = processed
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+            processed = processed.replace(/`([^`]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-slate-950 text-cyan-300 text-xs font-mono">$1</code>');
+            processed = processed.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-white">$1</strong>');
+            processed = processed.replace(/\n/g, '<br>');
+
+            blocks.forEach((html, idx) => {
+                processed = processed.replace(`@@CODEBLOCK_${idx}@@`, html);
+            });
+            return processed;
+        }
+
+        // Event Delegation untuk Tombol Copy & Preview di dalam Chat
+        const codePreviewModal = document.getElementById('codePreviewModal');
+        const codePreviewFrame = document.getElementById('codePreviewFrame');
+        const closeCodePreviewBtn = document.getElementById('closeCodePreviewBtn');
+
+        closeCodePreviewBtn.addEventListener('click', () => {
+            codePreviewModal.classList.add('hidden');
+            codePreviewFrame.srcdoc = '';
+        });
+        codePreviewModal.addEventListener('click', (e) => {
+            if (e.target === codePreviewModal) {
+                codePreviewModal.classList.add('hidden');
+                codePreviewFrame.srcdoc = '';
+            }
+        });
+
+        messagesList.addEventListener('click', (e) => {
+            const copyBtn = e.target.closest('[data-copy-id]');
+            if (copyBtn) {
+                const item = codeStore[copyBtn.getAttribute('data-copy-id')];
+                if (!item) return;
+                const ta = document.createElement('textarea');
+                ta.value = item.code;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                const oldText = copyBtn.textContent;
+                copyBtn.textContent = '✅ Tersalin';
+                showToast('Kode berhasil disalin ke clipboard!', 'success');
+                setTimeout(() => { copyBtn.textContent = oldText; }, 1800);
+                return;
+            }
+
+            const previewBtn = e.target.closest('[data-preview-id]');
+            if (previewBtn) {
+                const item = codeStore[previewBtn.getAttribute('data-preview-id')];
+                if (!item) return;
+                codePreviewFrame.srcdoc = item.code;
+                codePreviewModal.classList.remove('hidden');
+            }
+        });
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function renderActiveSession() {
+            const s = getActiveSession();
+            // Hapus semua bubble lama kecuali welcomeScreen
+            Array.from(messagesList.children).forEach(el => {
+                if (el !== welcomeScreen) el.remove();
+            });
+            if (!s || !s.messages.length) {
+                welcomeScreen.classList.remove('hidden');
+                return;
+            }
+            welcomeScreen.classList.add('hidden');
+            s.messages.forEach(m => {
+                appendMessageDOM(m.role, m.text, m.media || null, m.mediaName, m.mediaType);
+            });
+            scrollToBottom();
+        }
+
+        function appendMessageDOM(role, text, media = null, mediaName = null, mediaType = null) {
+            welcomeScreen.classList.add('hidden');
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            if (role === 'user') {
+                bubble.className = 'max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm bg-gradient-to-br from-cyan-600 to-indigo-600 text-white px-4 py-3 text-sm shadow-lg space-y-2';
+                if (media && media.dataUrl) {
+                    if (media.type === 'image') {
+                        bubble.innerHTML += `<img src="${media.dataUrl}" alt="${mediaName || 'Foto'}" class="rounded-xl max-h-64 w-auto object-cover border border-white/10">`;
+                    } else if (media.type === 'video') {
+                        bubble.innerHTML += `<video src="${media.dataUrl}" controls class="rounded-xl max-h-64 w-full border border-white/10"></video>`;
+                    }
+                } else if (mediaName) {
+                    bubble.innerHTML += `<div class="text-[11px] bg-black/25 px-2.5 py-1.5 rounded-lg inline-block">📎 ${mediaName} (${mediaType || 'media'})</div>`;
+                }
+                if (text) {
+                    const p = document.createElement('div');
+                    p.innerHTML = formatMessage(text);
+                    bubble.appendChild(p);
+                }
+            } else {
+                bubble.className = 'max-w-[90%] sm:max-w-[80%] rounded-2xl rounded-tl-sm bg-slate-900 border border-slate-800 text-slate-200 px-4 py-3 text-sm shadow-lg leading-relaxed';
+                bubble.innerHTML = formatMessage(text);
+            }
+
+            wrapper.appendChild(bubble);
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        function appendTypingIndicator() {
+            const el = document.createElement('div');
+            el.id = 'typingIndicator';
+            el.className = 'flex justify-start';
+            el.innerHTML = `
+                <div class="rounded-2xl rounded-tl-sm bg-slate-900 border border-slate-800 px-4 py-3 flex items-center gap-1.5 shadow-lg">
+                    <span class="typing-dot w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <span class="typing-dot w-2 h-2 rounded-full bg-cyan-400"></span>
+                    <span class="typing-dot w-2 h-2 rounded-full bg-cyan-400"></span>
+                </div>
+            `;
+            messagesList.appendChild(el);
+            scrollToBottom();
+        }
+
+        function removeTypingIndicator() {
+            const el = document.getElementById('typingIndicator');
+            if (el) el.remove();
+        }
+
+        async function extractVideoFrames(file, maxFrames = 10) {
+            return new Promise((resolve, reject) => {
+                const video = document.createElement('video');
+                video.muted = true;
+                video.playsInline = true;
+                video.preload = 'metadata';
+                const url = URL.createObjectURL(file);
+                video.src = url;
+
+                video.onloadedmetadata = async () => {
+                    const duration = video.duration || 10;
+                    const count = Math.min(maxFrames, Math.max(4, Math.floor(duration / 3) || 4));
+                    const targetWidth = 640;
+                    const scale = Math.min(1, targetWidth / (video.videoWidth || 640));
+                    const canvas = document.createElement('canvas');
+                    canvas.width = Math.round((video.videoWidth || 640) * scale);
+                    canvas.height = Math.round((video.videoHeight || 360) * scale);
+                    const ctx = canvas.getContext('2d');
+                    const frames = [];
+
+                    const seekTo = (t) => new Promise((res) => {
+                        video.currentTime = t;
+                        video.onseeked = () => res();
+                    });
+
+                    try {
+                        for (let i = 0; i < count; i++) {
+                            const t = (duration * (i + 0.5)) / count;
+                            await seekTo(t);
+                            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                            const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+                            frames.push({
+                                time: t,
+                                base64: dataUrl.split(',')[1]
+                            });
+                        }
+                        URL.revokeObjectURL(url);
+                        resolve({ frames, duration });
+                    } catch (err) {
+                        URL.revokeObjectURL(url);
+                        reject(err);
+                    }
+                };
+                video.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    reject(new Error('Gagal membaca frame video.'));
+                };
+            });
+        }
+
+        async function callGeminiWithRetry(payload, retries = 3, delay = 1000) {
+            const provider = getActiveProvider();
+            if (provider !== 'gemini') {
+                const endpoint = localStorage.getItem(API_BASE_URL_STORAGE) || PROVIDER_PRESETS[provider]?.url;
+                const model = localStorage.getItem(API_MODEL_STORAGE) || PROVIDER_PRESETS[provider]?.model;
+                const key = getActiveApiKey();
+
+                // Konversi payload Gemini -> format OpenAI Chat Completions
+                const messages = [];
+                if (payload.systemInstruction?.parts?.[0]?.text) {
+                    messages.push({ role: 'system', content: payload.systemInstruction.parts[0].text });
+                }
+                (payload.contents || []).forEach(turn => {
+                    const role = turn.role === 'model' ? 'assistant' : 'user';
+                    const textParts = (turn.parts || []).filter(p => p.text).map(p => p.text).join('\n');
+                    messages.push({ role, content: textParts || '[Lampiran media]' });
+                });
+
+                const openAiBody = {
+                    model,
+                    messages,
+                    ...(payload.generationConfig?.responseMimeType === 'application/json'
+                        ? { response_format: { type: 'json_object' } }
+                        : {})
+                };
+
+                const response = await fetch(endpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${key}`
+                    },
+                    body: JSON.stringify(openAiBody)
+                });
+                if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+                const data = await response.json();
+                const reply = data?.choices?.[0]?.message?.content || '';
+                return { candidates: [{ content: { parts: [{ text: reply }] } }] };
+            }
+
+            for (let i = 0; i <= retries; i++) {
+                try {
+                    const response = await fetch(getApiUrl(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!response.ok) {
+                        if (response.status === 429 && i < retries) {
+                            await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                            continue;
+                        }
+                        throw new Error(`HTTP error ${response.status}`);
+                    }
+                    return await response.json();
+                } catch (err) {
+                    if (i === retries) throw err;
+                    await new Promise(res => setTimeout(res, delay * Math.pow(2, i)));
+                }
+            }
+        }
+
+        // Auto-resize textarea
+        userInput.addEventListener('input', () => {
+            userInput.style.height = 'auto';
+            userInput.style.height = Math.min(userInput.scrollHeight, 144) + 'px';
+        });
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // Submit Chat
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            const mediaToSend = selectedMedia;
+            if ((!text && !mediaToSend) || isGenerating) return;
+
+            let session = getActiveSession();
+            if (!session) {
+                createNewSession(currentMode, false);
+                session = getActiveSession();
+            }
+
+            if (session.messages.length === 0) {
+                session.title = (text || mediaToSend?.file?.name || 'Chat Baru').slice(0, 32);
+            }
+
+            isGenerating = true;
+            sendBtn.disabled = true;
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            clearSelectedMedia();
+
+            // Simpan & tampilkan pesan user di UI
+            const userMsgObj = {
+                role: 'user',
+                text,
+                media: mediaToSend ? { type: mediaToSend.type, dataUrl: mediaToSend.dataUrl } : null,
+                mediaName: mediaToSend ? mediaToSend.file.name : null,
+                mediaType: mediaToSend ? mediaToSend.type : null
+            };
+            session.messages.push(userMsgObj);
+            appendMessageDOM('user', text, userMsgObj.media, userMsgObj.mediaName, userMsgObj.mediaType);
+            renderHistoryList();
+            saveSessions();
+
+            const parts = [];
+            if (text) {
+                parts.push({ text });
+            }
+
+            // Kirim foto atau video ke Gemini (video > 20MB otomatis pakai multi-frame)
+            if (mediaToSend) {
+                if (mediaToSend.type === 'image' || mediaToSend.file.size <= 20 * 1024 * 1024) {
+                    parts.push({
+                        inlineData: {
+                            mimeType: mediaToSend.mimeType,
+                            data: mediaToSend.base64
+                        }
+                    });
+                } else {
+                    try {
+                        showToast('Mengekstrak cuplikan frame dari video besar...', 'info');
+                        const { frames, duration } = await extractVideoFrames(mediaToSend.file, 10);
+                        parts.push({
+                            text: `[Catatan sistem: Video ini berukuran > 20MB dengan durasi ${duration.toFixed(1)} detik, sehingga dikirim sebagai ${frames.length} cuplikan frame berurutan beserta timestamp detiknya.]`
+                        });
+                        frames.forEach(f => {
+                            parts.push({ text: `Frame pada detik ${f.time.toFixed(1)}s:` });
+                            parts.push({
+                                inlineData: {
+                                    mimeType: 'image/jpeg',
+                                    data: f.base64
+                                }
+                            });
+                        });
+                    } catch {
+                        showToast('Gagal mengekstrak frame dari video ini.', 'error');
+                    }
+                }
+            }
+
+            if (!session.apiHistory) session.apiHistory = [];
+            session.apiHistory.push({ role: 'user', parts });
+            appendTypingIndicator();
+
+            try {
+                const modeCfg = MODES[currentMode] || MODES.assistant;
+                const payload = {
+                    contents: session.apiHistory,
+                    systemInstruction: {
+                        parts: [{ text: modeCfg.system }]
+                    }
+                };
+                const result = await callGeminiWithRetry(payload);
+                const replyText = result?.candidates?.[0]?.content?.parts?.[0]?.text || 'Maaf, aku tidak bisa memproses jawaban saat ini.';
+
+                removeTypingIndicator();
+                session.messages.push({ role: 'model', text: replyText });
+                session.apiHistory.push({ role: 'model', parts: [{ text: replyText }] });
+                appendMessageDOM('model', replyText);
+                saveSessions();
+            } catch (err) {
+                removeTypingIndicator();
+                appendMessageDOM('model', 'Terjadi kendala saat membaca pesan/video. Pastikan ukuran video ≤ 20MB lalu coba lagi.');
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = false;
+                userInput.focus();
+            }
+        });
+
+        clearChatBtn.addEventListener('click', () => {
+            const s = getActiveSession();
+            if (!s) return;
+            s.messages = [];
+            s.apiHistory = [];
+            s.title = 'Chat Baru';
+            saveSessions();
+            renderHistoryList();
+            renderActiveSession();
+        });
+
+        // ==========================================
+        // AUTO CLIPPING 9:16 (Background Blur)
+        // ==========================================
+        const clipVideoInput = document.getElementById('clipVideoInput');
+        const clipFileName = document.getElementById('clipFileName');
+        const clipVideoMeta = document.getElementById('clipVideoMeta');
+        const clipSourceVideo = document.getElementById('clipSourceVideo');
+        const clipCanvas = document.getElementById('clipCanvas');
+        const clipCtx = clipCanvas.getContext('2d');
+        const clipPlaceholder = document.getElementById('clipPlaceholder');
+        const clipStart = document.getElementById('clipStart');
+        const clipEnd = document.getElementById('clipEnd');
+        const blurSlider = document.getElementById('blurSlider');
+        const blurVal = document.getElementById('blurVal');
+        const clipHook = document.getElementById('clipHook');
+        const clipVtTitle = document.getElementById('clipVtTitle');
+        const copyVtTitleBtn = document.getElementById('copyVtTitleBtn');
+        const aiSuggestClipBtn = document.getElementById('aiSuggestClipBtn');
+        const aiClipReason = document.getElementById('aiClipReason');
+        const clipPreviewBtn = document.getElementById('clipPreviewBtn');
+        const clipExportBtn = document.getElementById('clipExportBtn');
+        const clipProgressWrap = document.getElementById('clipProgressWrap');
+        const clipStatusText = document.getElementById('clipStatusText');
+        const clipPercentText = document.getElementById('clipPercentText');
+        const clipProgressBar = document.getElementById('clipProgressBar');
+
+        let clipFile = null;
+        let clipLoaded = false;
+        let clipAnimId = null;
+        let clipPreviewing = false;
+        let clipExporting = false;
+        let clipAudioCtx = null;
+        let clipAudioSrc = null;
+        let clipAudioDest = null;
+        let clipRecorder = null;
+        let clipChunks = [];
+
+        blurSlider.addEventListener('input', () => {
+            blurVal.textContent = `${blurSlider.value}px`;
+            drawClipFrame();
+        });
+        clipHook.addEventListener('input', drawClipFrame);
+
+        copyVtTitleBtn.addEventListener('click', () => {
+            const text = clipVtTitle.value.trim();
+            if (!text) {
+                showToast('Belum ada Title VT untuk disalin.', 'warning');
+                return;
+            }
+            clipVtTitle.select();
+            document.execCommand('copy');
+            showToast('Title & Hashtag VT berhasil disalin!', 'success');
+        });
+
+        clipVideoInput.addEventListener('change', (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            clipFile = file;
+            const url = URL.createObjectURL(file);
+            clipSourceVideo.src = url;
+            clipSourceVideo.load();
+            clipFileName.textContent = file.name;
+            clipVideoMeta.textContent = `${(file.size / (1024 * 1024)).toFixed(1)} MB • Memuat...`;
+            aiClipReason.classList.add('hidden');
+        });
+
+        clipSourceVideo.addEventListener('loadedmetadata', () => {
+            clipLoaded = true;
+            clipPlaceholder.classList.add('hidden');
+            const d = clipSourceVideo.duration;
+            clipVideoMeta.textContent = `${clipSourceVideo.videoWidth}×${clipSourceVideo.videoHeight} • Durasi ${d.toFixed(1)}s`;
+            clipStart.max = d;
+            clipEnd.max = d;
+            clipStart.value = 0;
+            clipEnd.value = Math.min(15, d).toFixed(1);
+            clipPreviewBtn.disabled = false;
+            clipExportBtn.disabled = false;
+            aiSuggestClipBtn.disabled = false;
+            clipSourceVideo.currentTime = 0;
+        });
+
+        clipSourceVideo.addEventListener('seeked', drawClipFrame);
+
+        function drawClipFrame() {
+            if (!clipLoaded || clipSourceVideo.readyState < 2) return;
+            const W = clipCanvas.width;  // 1080
+            const H = clipCanvas.height; // 1920
+            const vw = clipSourceVideo.videoWidth;
+            const vh = clipSourceVideo.videoHeight;
+            const blurPx = parseInt(blurSlider.value, 10) || 0;
+
+            clipCtx.clearRect(0, 0, W, H);
+
+            // 1. Background Blur (cover penuh 9:16)
+            clipCtx.save();
+            clipCtx.filter = `blur(${blurPx}px) brightness(0.65)`;
+            const coverScale = Math.max(W / vw, H / vh);
+            const bw = vw * coverScale;
+            const bh = vh * coverScale;
+            clipCtx.drawImage(clipSourceVideo, (W - bw) / 2, (H - bh) / 2, bw, bh);
+            clipCtx.restore();
+
+            // 2. Video Utama (contain di tengah agar tidak terpotong)
+            const fitScale = Math.min(W / vw, H / vh);
+            const fw = vw * fitScale;
+            const fh = vh * fitScale;
+            clipCtx.drawImage(clipSourceVideo, (W - fw) / 2, (H - fh) / 2, fw, fh);
+
+            // 3. Teks Judul Hook (opsional)
+            const hook = clipHook.value.trim().toUpperCase();
+            if (hook) {
+                clipCtx.save();
+                clipCtx.font = "900 64px 'Inter', sans-serif";
+                clipCtx.textAlign = 'center';
+                clipCtx.textBaseline = 'top';
+                clipCtx.lineJoin = 'round';
+                clipCtx.lineWidth = 16;
+                clipCtx.strokeStyle = '#000';
+                clipCtx.strokeText(hook, W / 2, 180, W - 120);
+                clipCtx.fillStyle = '#FACC15';
+                clipCtx.fillText(hook, W / 2, 180, W - 120);
+                clipCtx.restore();
+            }
+        }
+
+        function clipLoop() {
+            drawClipFrame();
+            const start = parseFloat(clipStart.value) || 0;
+            const end = parseFloat(clipEnd.value) || clipSourceVideo.duration;
+
+            if (clipPreviewing && !clipSourceVideo.paused) {
+                if (clipSourceVideo.currentTime >= end) {
+                    clipPreviewing = false;
+                    clipSourceVideo.pause();
+                    clipPreviewBtn.textContent = '▶️ Preview 9:16';
+                    return;
+                }
+                clipAnimId = requestAnimationFrame(clipLoop);
+            } else if (clipExporting && !clipSourceVideo.paused) {
+                const pct = Math.min(100, Math.max(0, ((clipSourceVideo.currentTime - start) / (end - start)) * 100));
+                clipProgressBar.style.width = `${pct.toFixed(1)}%`;
+                clipPercentText.textContent = `${Math.round(pct)}%`;
+                if (clipSourceVideo.currentTime >= end) {
+                    clipExporting = false;
+                    clipSourceVideo.pause();
+                    if (clipRecorder && clipRecorder.state !== 'inactive') clipRecorder.stop();
+                    return;
+                }
+                clipAnimId = requestAnimationFrame(clipLoop);
+            }
+        }
+
+        clipPreviewBtn.addEventListener('click', () => {
+            if (!clipLoaded || clipExporting) return;
+            if (clipPreviewing) {
+                clipPreviewing = false;
+                clipSourceVideo.pause();
+                clipPreviewBtn.textContent = '▶️ Preview 9:16';
+                return;
+            }
+            clipPreviewing = true;
+            clipSourceVideo.currentTime = parseFloat(clipStart.value) || 0;
+            clipPreviewBtn.textContent = '⏸️ Stop Preview';
+            clipSourceVideo.play().then(clipLoop);
+        });
+
+        aiSuggestClipBtn.addEventListener('click', async () => {
+            if (!clipFile) return;
+            aiSuggestClipBtn.disabled = true;
+            aiSuggestClipBtn.textContent = clipFile.size > 20 * 1024 * 1024
+                ? '⏳ Mengekstrak frame & menganalisis...'
+                : '⏳ AI sedang mencari momen terbaik...';
+            try {
+                const promptParts = [
+                    { text: `Analisis video ini (durasi ${clipSourceVideo.duration.toFixed(1)} detik). Pilih 1 segmen paling menarik untuk dijadikan YouTube Shorts/TikTok (VT). Buat juga teks judul hook singkat yang paling tepat untuk ditempel di atas video (maksimal 6 kata, huruf besar/tegas) dan buat Title + Hashtag viral untuk caption VT. Balas dalam format JSON murni: {"start": angka_detik, "end": angka_detik, "hook": "teks judul paling tepat di video", "vtTitle": "judul menarik untuk caption VT #fyp #shorts #viral", "reason": "alasan singkat"}.` }
+                ];
+
+                if (clipFile.size <= 20 * 1024 * 1024) {
+                    const base64 = await new Promise((resolve, reject) => {
+                        const r = new FileReader();
+                        r.onload = () => resolve(r.result.split(',')[1]);
+                        r.onerror = reject;
+                        r.readAsDataURL(clipFile);
+                    });
+                    promptParts.push({ inlineData: { mimeType: clipFile.type || 'video/mp4', data: base64 } });
+                } else {
+                    const { frames } = await extractVideoFrames(clipFile, 12);
+                    promptParts.push({ text: `Video berukuran > 20MB, berikut ${frames.length} cuplikan frame berurutan beserta detik timestamp-nya:` });
+                    frames.forEach(f => {
+                        promptParts.push({ text: `Frame detik ${f.time.toFixed(1)}s:` });
+                        promptParts.push({ inlineData: { mimeType: 'image/jpeg', data: f.base64 } });
+                    });
+                }
+
+                const payload = {
+                    contents: [{ parts: promptParts }],
+                    generationConfig: { responseMimeType: 'application/json' }
+                };
+                const res = await callGeminiWithRetry(payload);
+                const rawJson = res?.candidates?.[0]?.content?.parts?.[0]?.text;
+                const data = JSON.parse(rawJson);
+                clipStart.value = Math.max(0, Number(data.start) || 0).toFixed(1);
+                clipEnd.value = Math.min(clipSourceVideo.duration, Number(data.end) || 15).toFixed(1);
+                if (data.hook) clipHook.value = data.hook.toUpperCase();
+                if (data.vtTitle) clipVtTitle.value = data.vtTitle;
+                drawClipFrame();
+                aiClipReason.textContent = `✨ Rekomendasi AI (${clipStart.value}s - ${clipEnd.value}s): ${data.reason || 'Momen paling menarik.'}`;
+                aiClipReason.classList.remove('hidden');
+                clipSourceVideo.currentTime = parseFloat(clipStart.value);
+                showToast('Momen terbaik, teks judul & Title VT siap!', 'success');
+            } catch {
+                showToast('Gagal menganalisis video otomatis. Kamu bisa atur detiknya manual.', 'error');
+            } finally {
+                aiSuggestClipBtn.disabled = false;
+                aiSuggestClipBtn.textContent = '✨ Minta AI Cari Momen Paling Menarik';
+            }
+        });
+
+        clipExportBtn.addEventListener('click', async () => {
+            if (!clipLoaded || clipExporting) return;
+            const start = parseFloat(clipStart.value) || 0;
+            const end = parseFloat(clipEnd.value) || clipSourceVideo.duration;
+            if (end <= start) {
+                showToast('Detik Selesai harus lebih besar dari Mulai.', 'warning');
+                return;
+            }
+            try {
+                if (!clipAudioCtx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    clipAudioCtx = new AudioCtx();
+                    clipAudioSrc = clipAudioCtx.createMediaElementSource(clipSourceVideo);
+                    clipAudioDest = clipAudioCtx.createMediaStreamDestination();
+                    clipAudioSrc.connect(clipAudioDest);
+                    clipAudioSrc.connect(clipAudioCtx.destination);
+                }
+                if (clipAudioCtx.state === 'suspended') await clipAudioCtx.resume();
+
+                const stream = new MediaStream([
+                    ...clipCanvas.captureStream(30).getVideoTracks(),
+                    ...clipAudioDest.stream.getAudioTracks()
+                ]);
+                let mime = 'video/webm;codecs=vp9,opus';
+                if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm;codecs=vp8,opus';
+                if (!MediaRecorder.isTypeSupported(mime)) mime = 'video/webm';
+
+                clipChunks = [];
+                clipRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 5000000 });
+                clipRecorder.ondataavailable = (e) => { if (e.data.size) clipChunks.push(e.data); };
+                clipRecorder.onstop = () => {
+                    const blob = new Blob(clipChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `NovaClip_Shorts_9x16_${Math.round(start)}s-${Math.round(end)}s.webm`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    clipProgressBar.style.width = '100%';
+                    clipPercentText.textContent = '100%';
+                    clipStatusText.textContent = 'Selesai! Mengunduh klip...';
+                    showToast('Klip 9:16 dengan Background Blur berhasil diunduh!', 'success');
+                };
+
+                clipExporting = true;
+                clipProgressWrap.classList.remove('hidden');
+                clipProgressBar.style.width = '0%';
+                clipPercentText.textContent = '0%';
+                clipSourceVideo.currentTime = start;
+                clipSourceVideo.onseeked = function onSeek() {
+                    clipSourceVideo.onseeked = drawClipFrame;
+                    clipRecorder.start(100);
+                    clipSourceVideo.play().then(clipLoop);
+                };
+            } catch (err) {
+                clipExporting = false;
+                showToast('Gagal mengekspor video: ' + err.message, 'error');
+            }
+        });
+
+        // Init
+        switchMode('assistant');
+        loadSessions();
+    </script>
+</body>
+</html>
