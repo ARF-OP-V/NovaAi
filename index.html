@@ -134,6 +134,9 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
+                    <button type="button" id="fullscreenBtn" class="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white transition-all active:scale-95" title="Mode Layar Penuh">
+                        ⛶ Fullscreen
+                    </button>
                     <button type="button" id="apiKeyBtn" class="py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-cyan-300 hover:text-cyan-200 transition-all active:scale-95">
                         ⚙️ API Key
                     </button>
@@ -432,6 +435,24 @@
         const apiKeyBtn = document.getElementById('apiKeyBtn');
         const apiKeyModal = document.getElementById('apiKeyModal');
         const closeApiKeyModal = document.getElementById('closeApiKeyModal');
+
+        // --- Tombol Fullscreen ---
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        function updateFullscreenBtn() {
+            const isFs = !!document.fullscreenElement;
+            fullscreenBtn.textContent = isFs ? '🗗 Keluar' : '⛶ Fullscreen';
+            fullscreenBtn.title = isFs ? 'Keluar dari Layar Penuh' : 'Mode Layar Penuh';
+        }
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {
+                    showToast('Browser tidak mengizinkan mode fullscreen di sini.', 'warning');
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        });
+        document.addEventListener('fullscreenchange', updateFullscreenBtn);
 
         // --- Modal Peringatan & Tutorial API Key ---
         const API_WARNING_DISMISSED_KEY = 'nova_suite_warning_dismissed';
